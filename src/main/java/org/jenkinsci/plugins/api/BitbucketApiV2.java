@@ -54,15 +54,24 @@ public class BitbucketApiV2 extends DefaultApi20 {
             this.config = config;
         }
 
+        @Override
         public Token getAccessToken(Token requestToken, Verifier verifier) {
             OAuthRequest request = new OAuthRequest(api.getAccessTokenVerb(), api.getAccessTokenEndpoint());
-            request.addBodyParameter(OAuthConstants.CLIENT_ID, config.getApiKey());
-            request.addBodyParameter(OAuthConstants.CLIENT_SECRET, config.getApiSecret());
+            
+            String auth = config.getApiKey() + ":" + config.getApiSecret();
+            String basicAuth = "Basic " + java.util.Base64.getEncoder().encodeToString(auth.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            request.addHeader("Authorization", basicAuth);
+
             request.addBodyParameter(OAuthConstants.CODE, verifier.getValue());
             request.addBodyParameter(GRANT_TYPE, "authorization_code");
 
             Response response = request.send();
             return api.getAccessTokenExtractor().extract(response.getBody());
+        }
+
+        @Override
+        public void signRequest(Token accessToken, OAuthRequest request) {
+            request.addHeader("Authorization", "Bearer " + accessToken.getToken());
         }
 
     }
